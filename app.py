@@ -6,9 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 import traceback
-import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Lock
+from threading import Lock, Thread
 from urllib.parse import urlsplit
 # Embedded CPython starts from ForgeCAD.exe, outside .venv/Scripts.
 if __name__ == '__main__' and '--ide' in sys.argv:
@@ -67,24 +66,39 @@ class Handler(BaseHTTPRequestHandler):
         self.json(200,{k:base64.b64encode(v).decode() if isinstance(v,bytes) else v for k,v in result.items()})
 
 
-def launch(url):
-    for name in ('PROGRAMFILES','PROGRAMFILES(X86)','LOCALAPPDATA'):
-        for browser in ('Google/Chrome/Application/chrome.exe','Microsoft/Edge/Application/msedge.exe'):
-            exe=Path(os.environ[name])/browser
-            if exe.is_file():
-                subprocess.Popen([str(exe),'--app='+url,'--window-size=1440,920'])
-                return
-    webbrowser.open(url)
+def desktop(server, url):
+    root = DIST.parent
+    exe = root / 'node_modules/electron/dist/electron.exe'
+    if not exe.is_file():
+        raise SystemExit('Electron is missing. Run Setup.cmd, then try again.')
+    env = dict(os.environ, FORGECAD_URL=url)
+    env.pop('ELECTRON_RUN_AS_NODE', None)
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with subprocess.Popen([str(exe), str(root)], cwd=root, env=env) as window:
+            try:
+                return window.wait()
+            except KeyboardInterrupt:
+                window.terminate()
+                return window.wait(timeout=8)
+    finally:
+        server.shutdown()
 
 
-if __name__=='__main__':
-    port = 0 if '--ide' in sys.argv else 8765
-    with ThreadingHTTPServer(('127.0.0.1',port),Handler) as server:
-        url=f'http://127.0.0.1:{server.server_port}/'
-        print('ForgeCAD',url,' | Ctrl+C to stop',flush=True)
-        if '--server' not in sys.argv:
-            launch(url)
+def main():
+    only_server = '--server' in sys.argv
+    port = 8765 if only_server and '--ide' not in sys.argv else 0
+    with ThreadingHTTPServer(('127.0.0.1', port), Handler) as server:
+        url = f'http://127.0.0.1:{server.server_port}/'
+        print('ForgeCAD 0.2', url, flush=True)
+        if not only_server:
+            return desktop(server, url)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+
+
+if __name__ == '__main__':
+    sys.exit(main())

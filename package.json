@@ -1,4 +1,13 @@
 {
+  "name": "forgecad",
+  "productName": "ForgeCAD",
+  "version": "0.2.0",
+  "private": true,
+  "main": "desktop.cjs",
+  "scripts": {
+    "build": "node bundle.mjs",
+    "start": "Start.cmd"
+  },
   "dependencies": {
     "@fontsource/vazirmatn": "5.3.1",
     "esbuild": "0.25.12",
@@ -7,5 +16,8 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "three": "0.175.0"
+  },
+  "devDependencies": {
+    "electron": "45.4.1"
   }
 }

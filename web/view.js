@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {STLLoader} from 'three/examples/jsm/loaders/STLLoader.js'
 import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
-export function viewer(host) {
+export function viewer(host,onOrbit) {
   const renderer = new T.WebGLRenderer({antialias:true,alpha:true})
   const canvas = renderer.domElement
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2))
@@ -12,6 +12,7 @@ export function viewer(host) {
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.1,5000)
   camera.up.set(0,0,1)
   const controls=new OrbitControls(camera,canvas)
+  controls.addEventListener('start',()=>onOrbit())
   controls.minZoom=.25
   controls.maxZoom=16
   controls.screenSpacePanning=true
@@ -21,8 +22,8 @@ export function viewer(host) {
   scene.environment=env.texture
   pmrem.dispose()
   studio.dispose()
-  const metal=new T.MeshStandardMaterial({color:0xb8cdda,metalness:.77,roughness:.32,side:T.DoubleSide})
-  const ink=new T.LineBasicMaterial({color:0xd9f6fc,transparent:true,opacity:.59})
+  const metal=new T.MeshStandardMaterial({color:0xb2c7dc,metalness:.73,roughness:.36,side:T.DoubleSide})
+  const ink=new T.LineBasicMaterial({color:0xe1f8ff,transparent:true,opacity:.78})
   const model=new T.Group()
   scene.add(model, new T.HemisphereLight(0xe4f6ff,0x657e9c,1.12))
   function light(col,i,x,y,z) {
@@ -31,14 +32,14 @@ export function viewer(host) {
     scene.add(l)
   }
   light(0xfff8ec,2.25,-3,-4,6)
-  light(0x74eade,2.1,2,4,2)
+  light(0x74eade,1.6,2,4,2)
   light(0xbdd7ff,1.15,5,-2,1)
   const ground=new T.Group()
   scene.add(ground)
   const grid=new T.GridHelper(1600,80,0x536279,0x404f65)
   grid.rotation.x=Math.PI/2
   grid.material.transparent=true
-  grid.material.opacity=.35
+  grid.material.opacity=.29
   ground.add(grid)
   const stamp=document.createElement('canvas')
   stamp.width=stamp.height=256
@@ -69,7 +70,7 @@ export function viewer(host) {
     const w=host.clientWidth,h=host.clientHeight
     if(!w||!h) return
     renderer.setSize(w,h)
-    const factor=Math.max(span/h,span*1.14/w)/2
+    const factor=Math.max(span/h,span*1.04/w)/2
     Object.assign(camera,{left:-w*factor,right:w*factor,top:h*factor,bottom:-h*factor})
     camera.updateProjectionMatrix()
     draw()
@@ -78,7 +79,7 @@ export function viewer(host) {
   obs.observe(host)
   controls.addEventListener('change',draw)
   function view(mode){
-    const xyz={iso:[.86,-1.23,1.06],top:[0,-.00001,1],front:[0,-1,0]}[mode]
+    const xyz={iso:[.86,-1.23,1.06],top:[0,-.00001,1],front:[0,-1,0],side:[1,0,0]}[mode]
     camera.position.set(...xyz).normalize().multiplyScalar(1800)
     controls.target.set(0,0,0)
     camera.zoom=1
@@ -114,6 +115,20 @@ export function viewer(host) {
       size()
     },
     view,
+    color(hex){metal.color.set(hex);draw()},
+    visible(on){model.visible=shade.visible=on;draw()},
+    zoom(ratio){
+      camera.zoom=T.MathUtils.clamp(camera.zoom*ratio,controls.minZoom,controls.maxZoom)
+      camera.updateProjectionMatrix()
+      draw()
+    },
+    snapshot(cb){
+      renderer.setClearColor(0x182433,1)
+      draw()
+      canvas.toBlob(cb,'image/png')
+      renderer.setClearAlpha(0)
+      draw()
+    },
     grid(on){grid.visible=on;draw()},
     wire(on){metal.wireframe=on;draw()},
     destroy(){

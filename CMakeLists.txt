@@ -17,13 +17,14 @@ if(NOT EXISTS "${PYDLL}")
   message(FATAL_ERROR "Cannot find Python runtime at ${PYDLL}")
 endif()
 find_program(NODE_EXE NAMES node REQUIRED)
+file(GLOB_RECURSE WEB_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/*")
 add_custom_command(
-  OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/dist/main.js" "${CMAKE_CURRENT_SOURCE_DIR}/dist/main.css" "${CMAKE_CURRENT_SOURCE_DIR}/dist/index.html"
+  OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/dist/main.js" "${CMAKE_CURRENT_SOURCE_DIR}/dist/main.css" "${CMAKE_CURRENT_SOURCE_DIR}/dist/index.html" "${CMAKE_CURRENT_SOURCE_DIR}/dist/forge.png"
   COMMAND "${NODE_EXE}" bundle.mjs
-  DEPENDS bundle.mjs package-lock.json web/index.html web/main.jsx web/style.css web/view.js
+  DEPENDS bundle.mjs package-lock.json ${WEB_SOURCES}
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   COMMENT "Building React and Three.js" VERBATIM)
-add_custom_target(web_ui DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/dist/main.js" "${CMAKE_CURRENT_SOURCE_DIR}/dist/main.css" "${CMAKE_CURRENT_SOURCE_DIR}/dist/index.html")
+add_custom_target(web_ui DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/dist/main.js" "${CMAKE_CURRENT_SOURCE_DIR}/dist/main.css" "${CMAKE_CURRENT_SOURCE_DIR}/dist/index.html" "${CMAKE_CURRENT_SOURCE_DIR}/dist/forge.png")
 
 add_library(layout SHARED layout.cpp)
 set_target_properties(layout PROPERTIES PREFIX "")

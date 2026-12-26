@@ -28,6 +28,18 @@ try{
     assert.match(dl.suggestedFilename(),/180mm-8H/)
     console.log(dl.suggestedFilename(),(await stat(await dl.path())).size)
   }
+  const projectDownload=page.waitForEvent('download')
+  await page.getByTitle('ذخیره پروژه (Ctrl+S)').click()
+  const project=await projectDownload
+  assert.match(project.suggestedFilename(),/180mm-8H\.forge$/)
+  await page.getByTitle('جدید (Ctrl+N)').click()
+  await page.locator('footer').getByText(/160/).waitFor()
+  await page.locator('input[type=file]').setInputFiles(await project.path())
+  await page.locator('footer').getByText(/180/).waitFor()
+  await page.keyboard.press('Control+z')
+  await page.locator('footer').getByText(/160/).waitFor()
+  await page.keyboard.press('Control+y')
+  await page.locator('footer').getByText(/180/).waitFor()
   await page.getByLabel('الگوی پایه').selectOption({index:2})
   await page.getByText('بالا',{exact:true}).click()
   await page.getByTitle('نمای مش').click()
