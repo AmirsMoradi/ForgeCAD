@@ -1,0 +1,11 @@
+.venv/
+node_modules/
+__pycache__/
+*.dll
+*.obj
+*.lib
+*.exp
+dist/
+*.log
+.idea/
+cmake-build-*/
